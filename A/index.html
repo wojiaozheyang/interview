@@ -1,0 +1,416 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Product Detail Page - Mock E-commerce</title>
+    <style>
+        /* --- CSS Styles --- */
+        :root {
+            --primary-color: #2874f0;
+            --error-color: #ff4d4f;
+            --success-color: #52c41a;
+            --border-color: #d9d9d9;
+            --text-main: #333;
+            --text-secondary: #666;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f5f5f5;
+            margin: 0;
+            display: flex;
+            justify-content: center;
+            padding: 40px 20px;
+        }
+
+        /* Header/Cart Info */
+        .header {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            background: white;
+            padding: 15px 50px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+            display: flex;
+            justify-content: flex-end;
+            z-index: 100;
+            box-sizing: border-box;
+        }
+
+        .cart-status {
+            font-weight: bold;
+            color: var(--primary-color);
+        }
+
+        /* Main Container */
+        .product-container {
+            background: white;
+            max-width: 1000px;
+            width: 100%;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 40px;
+            padding: 40px;
+            border-radius: 8px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+            margin-top: 60px;
+        }
+
+        /* Product Image */
+        .product-image-wrapper {
+            background: #f9f9f9;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 4px;
+            overflow: hidden;
+        }
+        .product-image-wrapper img {
+            max-width: 100%;
+            height: auto;
+            transition: transform 0.3s;
+        }
+
+        /* Product Info */
+        .product-info h1 { margin: 0 0 10px 0; font-size: 28px; }
+        .price { font-size: 24px; color: var(--error-color); font-weight: bold; margin-bottom: 10px; }
+        .description { color: var(--text-secondary); line-height: 1.6; margin-bottom: 20px; }
+        .stock-status { margin-bottom: 20px; font-weight: 500; }
+        .stock-in { color: var(--success-color); }
+        .stock-out { color: var(--error-color); }
+
+        /* Variant Selection */
+        .variant-section { margin-bottom: 25px; }
+        .variant-title { font-weight: bold; margin-bottom: 10px; display: block; }
+        .variant-options { display: flex; gap: 10px; flex-wrap: wrap; }
+        .variant-btn {
+            padding: 8px 16px;
+            border: 1px solid var(--border-color);
+            background: white;
+            cursor: pointer;
+            border-radius: 4px;
+            transition: all 0.2s;
+        }
+        .variant-btn:hover { border-color: var(--primary-color); }
+        .variant-btn.active {
+            background: var(--primary-color);
+            color: white;
+            border-color: var(--primary-color);
+        }
+        .variant-btn:disabled {
+            background: #eee;
+            color: #aaa;
+            cursor: not-allowed;
+        }
+
+        /* Quantity Control */
+        .quantity-section {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            margin-bottom: 30px;
+        }
+        .qty-controls {
+            display: flex;
+            align-items: center;
+            border: 1px solid var(--border-color);
+            border-radius: 4px;
+        }
+        .qty-btn {
+            padding: 8px 15px;
+            background: none;
+            border: none;
+            cursor: pointer;
+            font-size: 18px;
+        }
+        .qty-btn:disabled { color: #ccc; cursor: not-allowed; }
+        #qty-value { width: 40px; text-align: center; border: none; font-size: 16px; }
+
+        /* Add to Cart Button */
+        .add-to-cart-btn {
+            width: 100%;
+            padding: 15px;
+            background: var(--primary-color);
+            color: white;
+            border: none;
+            border-radius: 4px;
+            font-size: 18px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: opacity 0.2s;
+        }
+        .add-to-cart-btn:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+        }
+
+        /* Feedback/Toast */
+        #toast {
+            position: fixed;
+            bottom: 30px;
+            left: 50%;
+            transform: translateX(-5EL%);
+            padding: 12px 24px;
+            border-radius: 4px;
+            color: white;
+            display: none;
+            z-index: 1000;
+            animation: slideUp 0.3s ease-out;
+        }
+        @keyframes slideUp { from { bottom: 0; opacity: 0; } to { bottom: 30px; opacity: 1; } }
+
+        /* Loading & Error States */
+        .loading-overlay {
+            position: absolute;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(255,255,255,0.8);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-weight: bold;
+        }
+        .error-container {
+            text-align: center;
+            padding: 50px;
+            color: var(--error-color);
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .product-container { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="header">
+        <div class="cart-status">Cart: <span id="cart-count">0</span> items</div>
+    </div>
+
+    <div id="app">
+        <!-- Content will be injected by JavaScript -->
+        <div class="loading-overlay" id="loading-state">Loading product details...</div>
+    </div>
+
+    <div id="toast"></div>
+
+    <script>
+        /* --- 1. Mock API Implementation --- */
+        const MockAPI = {
+            // Mock Data
+            db: {
+                product: {
+                    productId: "P001",
+                    name: "Premium Wireless Headphones",
+                    description: "Experience studio-quality sound with our latest noise-canceling technology. Perfect for long commutes and intense focus sessions.",
+                    images: ["https://images.unsplash.com/photo-1505740420928-5e560c06d30e?w=500&q=80"],
+                    variants: [
+                        { skuId: "SKU-001", color: "Black", size: "Standard", price: 299, stock: 5 },
+                        { skuId: "SKU-002", color: "White", size: "Standard", price: 319, stock: 0 },
+                        { skuId: "SKU-003", color: "Blue", size: "Pro", price: 399, stock: 10 }
+                    ]
+                }
+            },
+
+            // GET /api/product/:productId
+            getProductDetail: function(productId) {
+                return new Promise((resolve, reject) => {
+                    setTimeout(() => {
+                        // Simulate random API error (10% chance)
+                        if (Math.random() < 0.1) {
+                            reject(new Error("Failed to fetch product details. Please try again later."));
+                        } else {
+                            resolve(this.db.product);
+                        }
+                    }, 1000); // 1s delay
+                });
+            },
+
+            // POST /api/cart
+            addToCart: function(payload) {
+                return new Promise((resolve, reject) => {
+                    console.log("API Request Payload:", payload);
+                    setTimeout(() => {
+                        // Simulate business logic error: check stock
+                        const product = this.db.product;
+                        const sku = product.variants.find(v => v.skuId === payload.skuId);
+
+                        if (sku && sku.stock >= payload.quantity) {
+                            // Success
+                            resolve({ success: true, cartCount: Math.floor(Math.random() * 10) + 1 }); 
+                            // Note: In a real app, cartCount would be calculated on server
+                        } else {
+                            reject({ success: false, message: "Insufficient stock available!" });
+                        }
+                    }, 800); // 0.8s delay
+                });
+            }
+        };
+
+        /* --- 2. Frontend Logic --- */
+        const state = {
+            product: null,
+            selectedSku: null,
+            quantity: 1,
+            cartCount: 0,
+            loading: true,
+            error: null
+        };
+
+        const appElement = document.getElementById('app');
+        const toastElement = document.getElementById('toast');
+        const cartCountElement = document.getElementById('cart-count');
+
+        // Initialize Application
+        async function init() {
+            try {
+                state.product = await MockAPI.getProductDetail("P001");
+                // Set default selection to first available variant
+                state.selectedSku = state.product.variants[0];
+                state.loading = false;
+                render();
+            } catch (err) {
+                state.loading = false;
+                state.error = err.message;
+                render();
+            }
+        }
+
+        // Update Quantity
+        function updateQuantity(delta) {
+            const newQty = state.quantity + delta;
+            if (newQty >= 1 && newQty <= state.selectedSku.stock) {
+                state.quantity = newQty;
+                render();
+            }
+        }
+
+        // Change Variant
+        function selectVariant(skuId) {
+            const sku = state.product.variants.find(v => v.skuId === skuId);
+            state.selectedSku = sku;
+            state.quantity = 1; // Reset quantity when variant changes
+            render();
+        }
+
+        // Add to Cart Action
+        async function handleAddToCart() {
+            const payload = {
+                productId: state.product.productId,
+                skuId: state.selectedSku.skuId,
+                quantity: state.quantity
+            };
+
+            showToast("Adding to cart...", "info");
+
+            try {
+                const response = await MockAPI.addToCart(payload);
+                if (response.success) {
+                    state.cartCount += state.quantity;
+                    showToast("Successfully added to cart!", "success");
+                    cartCountElement.innerText = state.cartCount;
+                }
+            } catch (err) {
+                showToast(err.message || "Error adding to cart", "error");
+            }
+        }
+
+        // UI Feedback Helper
+        function showToast(msg, type) {
+            toastElement.innerText = msg;
+            toastElement.style.display = 'block';
+            toastElement.style.backgroundColor = 
+                type === 'success' ? 'var(--success-color)' : 
+                type === 'error' ? 'var(--error-color)' : '#333';
+            
+            setTimeout(() => {
+                toastElement.style.display = 'none';
+            }, 3000);
+        }
+
+        // Main Render Function
+        function render() {
+            if (state.loading) {
+                appElement.innerHTML = `<div class="loading-overlay">Loading product details...</div>`;
+                return;
+            }
+
+            if (state.error) {
+                appElement.innerHTML = `<div class="error-container"><h2>Oops!</h2><p>${state.error}</p><button onclick="location.reload()">Retry</button></div>`;
+                return;
+            }
+
+            const p = state.product;
+            const s = state.selectedSku;
+            const isOutOfStock = s.stock === 0;
+            const maxQty = s.stock;
+
+            appElement.innerHTML = `
+                <div class="product-container">
+                    <div class="product-image-wrapper">
+                        <img src="${p.images[0]}" alt="${p.name}">
+                    </div>
+
+                    <div class="product-info">
+                        <h1>${p.name}</h1>
+                        <div class="price">$${s.price}</div>
+                        <div class="description">${p.description}</div>
+                        
+                        <div class="stock-status ${isOutOfStock ? 'stock-out' : 'stock-in'}">
+                            ${isOutOfStock ? 'Out of Stock' : `In Stock (${s.stock} available)`}
+                        </div>
+
+                        <div class="variant-section">
+                            <span class="variant-title">Color</span>
+                            <div class="variant-options">
+                                ${p.variants.map(v => `
+                                    <button class="variant-btn ${s.skuId === v.skuId ? 'active' : ''}" 
+                                            onclick="selectVariant('${v.skuId}')">
+                                        ${v.color} (${v.size})
+                                    </button>
+                                `).join('')}
+                            </div>
+                        </div>
+
+                        <div class="variant-section">
+                            <span class="variant-title">Size/Type</span>
+                            <div class="variant-options">
+                                ${p.variants.map(v => `
+                                    <button class="variant-btn ${s.skuId === v.skuId ? 'active' : ''}" 
+                                            onclick="selectVariant('${v.skuId}')">
+                                        ${v.size}
+                                    </button>
+                                `).join('')}
+                            </div>
+                        </div>
+
+                        <div class="quantity-section">
+                            <span class="variant-title">Quantity</span>
+                            <div class="qty-controls">
+                                <button class="qty-control-btn qty-btn" 
+                                        onclick="updateQuantity(-1)" 
+                                        ${state.quantity <= 1 || isOutOfStock ? 'disabled' : ''}>&minus;</button>
+                                <input type="text" id="qty-value" value="${state.quantity}" readonly>
+                                <button class="qty-control-btn qty-btn" 
+                                        onclick="updateQuantity(1)" 
+                                        ${state.quantity >= maxQty || isOutOfStock ? 'disabled' : ''}>&plus;</button>
+                            </div>
+                        </div>
+
+                        <button class="add-to-cart-btn" 
+                                ${isOutOfStock ? 'disabled' : ''}
+                                onclick="handleAddToCart()">
+                            ${isOutOfStock ? 'Out of Stock' : 'Add to Cart'}
+                        </button>
+                    </div>
+                </div>
+            `;
+        }
+
+        // Start the app
+        init();
+    </script>
+</body>
+</html>

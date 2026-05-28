@@ -1,0 +1,14 @@
+#a. How to run your code 
+#b. Any assumptions made
+
+run the py file directly,and input according to the note
+ex:
+please enter the number of times you want to test:4
+enter two numbers(split with space):1 4
+0
+enter two numbers(split with space):2 5
+2
+enter two numbers(split with space):3 6
+0
+enter two numbers(split with space):4 7
+4

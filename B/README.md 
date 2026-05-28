@@ -1,0 +1,21 @@
+#a. How to run your code 
+#b. Any assumptions made
+
+run the py file directly,and input according to the note
+
+wxt@MacBook-Pro interview % /usr/local/bin/python3 /Users/wxt/interview/B/b.py
+please enter the number of times you want to test:4
+enter a number:4
+4=1*4+0*6
+time taken:0.0001010894775390625
+1 1
+enter a number:7
+-1
+time taken:4.00543212890625e-05
+0 0
+enter a number:24
+time taken:1.9073486328125e-05
+4 6
+enter a number:998244353998244352
+time taken:9.775161743164062e-06
+166374058999707392 249561088499561088

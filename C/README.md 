@@ -1,0 +1,28 @@
+C1. How would you prove that our Xero API connection is working before checking invoices?
+answer: the easiest way is open the URL in browser if the api support get rtequest, if you can see something, it is connected.
+also, we can use some tool to test:eg:POSTMAN,Curl ,if return something,the connect is fine,
+also use python requests to test it.
+
+C2. If /connections works but GET /Invoices fails, what would you check?
+answer: open https://api.xero.com/api.xro/2.0/Invoices in browser, return {"Type":null,"Title":"Unauthorized","Status":401,"Detail":"AuthenticationUnsuccessful","Instance":"df33f166-7fe4-41fa-9a12-a98aa690ddbb","Extensions":{}}
+the result is not what we want, in browser developer tools, we can find the below information:
+摘要
+URL: https://api.xero.com/api.xro/2.0/Invoices
+状态: 401
+来源: 网络
+地址: 184.26.91.230:443
+shows the Status is 401, it means Unauthorized, we can login, then retry, usually, the status code is different, we can check via the status code.
+
+
+C3. What endpoint would you call to check invoices?
+answer:i think it should be this one:https://api.xero.com/api.xro/2.0/Invoices. from  https://developer.xero.com/documentation/api/accounting/invoices#get-invoices, it also shows useful information for the response.
+it shows the usages of the API
+C4. How would you check one specific invoice?
+answer: GET https://api.xero.com/api.xro/2.0/Invoices/243216c5-369e-4056-ac67-05388f86dc81
+
+C5. If the invoice API returns 429, how should the backend handle it?
+answer: 429 means too many requests, usually the return like below:
+HTTP/1.1 429 Too Many Requests
+Content-Type: text/html
+Retry-After: 3600
+we can try to send request after 3600s, if the request is agent, i think we can try with another id or account.
